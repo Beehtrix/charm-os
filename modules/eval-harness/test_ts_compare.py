@@ -45,6 +45,10 @@ class TsCompare(unittest.TestCase):
         self.assertIsNone(parse_ts("yesterday"))
         self.assertIsNone(parse_ts(12))
 
+    def test_sub_microsecond_precision_kept(self):
+        self.assertLess(parse_ts("2026-01-01T00:00:05.1234567Z"), parse_ts("2026-01-01T00:00:05.1234568Z"))
+        self.assertEqual(inv2(trace("VERIFY", "2026-01-01T00:00:05.0000001Z")).status, "fail")
+
     def test_load_counts_unparseable_ts(self):
         p = os.path.join(tempfile.mkdtemp(), "t.jsonl")
         rows = [{"proposal_id": "p1", "type": "COMMIT", "ts": COMMIT},

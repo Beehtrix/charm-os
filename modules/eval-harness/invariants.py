@@ -20,19 +20,23 @@ Event schema (one JSON object per line in a trace file):
 import re
 from collections import Counter, namedtuple
 from datetime import datetime, timedelta, timezone
+from fractions import Fraction
 
 Verdict = namedtuple("Verdict", "status reason")
 
 STORM_THRESHOLD = 5   # >N identical (type,actor) events on one proposal = a storm smell
 
 
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 _TS_RE = re.compile(
     r"^(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2}):(\d{2})(?:[.,](\d+))?"
     r"(?:([Zz])|([+-])(\d{2}):?(\d{2}))?$")
 
 
 def parse_ts(ts):
-    """Parse an RFC 3339 / ISO 8601 `ts` into an aware UTC datetime, or None if it is not one.
+    """Parse an RFC 3339 / ISO 8601 `ts` into seconds since the Unix epoch, or None.
+
+    The result is an exact Fraction, so no fractional digit is rounded away.
 
     Timestamps are compared as instants, never as text: `...:05.500Z` is after `...:05Z`, and
     `...:04-05:00` is five hours after `...:04Z`. A timestamp with no offset is read as UTC.
@@ -44,17 +48,17 @@ def parse_ts(ts):
         return None
     y, mo, d, h, mi, s, frac, _z, sign, oh, om = m.groups()
     try:
-        dt = datetime(int(y), int(mo), int(d), int(h), int(mi), int(s),
-                      int((frac or "0")[:6].ljust(6, "0")), tzinfo=timezone.utc)
-        if sign:
-            off = timedelta(hours=int(oh), minutes=int(om))
-            dt -= off if sign == "+" else -off
-        return dt
+        dt = datetime(int(y), int(mo), int(d), int(h), int(mi), int(s), tzinfo=timezone.utc)
+        off = timedelta(hours=int(oh), minutes=int(om)) if sign else timedelta(0)
+        if sign == "+":
+            off = -off
+        delta = dt + off - _EPOCH
+        return (delta.days * 86400 + delta.seconds) + Fraction(int(frac or 0), 10 ** len(frac or ""))
     except (ValueError, OverflowError):
         return None
 
 
-_MIN = datetime.min.replace(tzinfo=timezone.utc)
+_MIN = Fraction(-10 ** 12)   # sort key for an unparseable ts
 
 
 def _when(e):
