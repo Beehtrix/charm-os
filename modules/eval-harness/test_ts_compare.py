@@ -44,6 +44,9 @@ class TsCompare(unittest.TestCase):
         self.assertEqual(parse_ts("2026-01-01T01:00:00+01:00"), parse_ts("2026-01-01T00:00:00Z"))
         self.assertIsNone(parse_ts("yesterday"))
         self.assertIsNone(parse_ts(12))
+        self.assertIsNone(parse_ts("2026-01-01T00:01:00+00:60"))   # offset minutes out of range
+        self.assertIsNone(parse_ts("2026-01-01T00:01:00+24:00"))   # offset hours out of range
+        self.assertIsNone(parse_ts("2026-13-01T00:00:00Z"))
 
     def test_sub_microsecond_precision_kept(self):
         self.assertLess(parse_ts("2026-01-01T00:00:05.1234567Z"), parse_ts("2026-01-01T00:00:05.1234568Z"))

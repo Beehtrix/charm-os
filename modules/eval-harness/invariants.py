@@ -47,6 +47,8 @@ def parse_ts(ts):
     if not m:
         return None
     y, mo, d, h, mi, s, frac, _z, sign, oh, om = m.groups()
+    if sign and (int(oh) > 23 or int(om) > 59):
+        return None
     try:
         dt = datetime(int(y), int(mo), int(d), int(h), int(mi), int(s), tzinfo=timezone.utc)
         off = timedelta(hours=int(oh), minutes=int(om)) if sign else timedelta(0)
